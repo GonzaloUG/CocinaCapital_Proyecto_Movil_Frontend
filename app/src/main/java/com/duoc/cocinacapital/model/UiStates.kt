@@ -9,6 +9,7 @@ data class RegistroUiState(
     val comuna: String = "",
     val esMayorDeEdad: Boolean = false,
     val cargando: Boolean = false,
+    val errorGeneral: String? = null,
     val errores: RegistroErrores = RegistroErrores()
 )
 
@@ -41,6 +42,49 @@ data class LoginErrores(
 // ---------- Formulario de compra de tickets ----------
 data class CompraUiState(
     val cantidad: String = "",
+    val error: String? = null
+)
+
+// ---------- Lista de locales (viene de locales-service) ----------
+data class LocalesUiState(
+    val cargando: Boolean = false,
+    val locales: List<Local> = emptyList(),
+    val error: String? = null
+)
+
+// ---------- Formulario para crear o editar un local ----------
+data class LocalFormUiState(
+    val id: Int? = null, // null = local nuevo
+    val nombre: String = "",
+    val comuna: String = "",
+    val tipoCocina: String = "",
+    val beneficio: String = "",
+    val latitud: String = "",
+    val longitud: String = "",
+    val guardando: Boolean = false,
+    val errorGeneral: String? = null,
+    val errores: LocalFormErrores = LocalFormErrores()
+) {
+    val esEdicion: Boolean get() = id != null
+}
+
+data class LocalFormErrores(
+    val nombre: String? = null,
+    val comuna: String? = null,
+    val tipoCocina: String? = null,
+    val beneficio: String? = null,
+    val latitud: String? = null,
+    val longitud: String? = null
+) {
+    fun hayErrores(): Boolean =
+        listOfNotNull(nombre, comuna, tipoCocina, beneficio, latitud, longitud).isNotEmpty()
+}
+
+// ---------- Recetas (API externa TheMealDB) ----------
+data class RecetasUiState(
+    val busqueda: String = "",
+    val cargando: Boolean = false,
+    val recetas: List<Receta> = emptyList(),
     val error: String? = null
 )
 

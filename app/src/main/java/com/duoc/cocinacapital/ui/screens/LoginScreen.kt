@@ -34,13 +34,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.duoc.cocinacapital.R
 import com.duoc.cocinacapital.ui.components.CampoFormulario
+import com.duoc.cocinacapital.viewmodel.AppViewModelProvider
 import com.duoc.cocinacapital.viewmodel.LoginViewModel
 
 @Composable
 fun LoginScreen(
     onLoginExitoso: () -> Unit,
     onIrARegistro: () -> Unit,
-    viewModel: LoginViewModel = viewModel()
+    viewModel: LoginViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     val estado by viewModel.estado.collectAsState()
 

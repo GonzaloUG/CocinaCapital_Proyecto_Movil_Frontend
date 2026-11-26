@@ -10,4 +10,9 @@ sealed class Screen(val route: String) {
     data object DetalleLocal : Screen("detalle/{localId}") {
         fun crearRuta(localId: Int) = "detalle/$localId"
     }
+
+    // Formulario de locales: localId = 0 significa "local nuevo"
+    data object LocalForm : Screen("local_form/{localId}") {
+        fun crearRuta(localId: Int = 0) = "local_form/$localId"
+    }
 }

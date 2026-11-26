@@ -40,6 +40,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.duoc.cocinacapital.ui.components.CampoFormulario
 import com.duoc.cocinacapital.ui.components.TextoError
 import com.duoc.cocinacapital.util.Validador
+import com.duoc.cocinacapital.viewmodel.AppViewModelProvider
 import com.duoc.cocinacapital.viewmodel.RegistroViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -47,7 +48,7 @@ import com.duoc.cocinacapital.viewmodel.RegistroViewModel
 fun RegistroScreen(
     onRegistroExitoso: () -> Unit,
     onVolver: () -> Unit,
-    viewModel: RegistroViewModel = viewModel()
+    viewModel: RegistroViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     val estado by viewModel.estado.collectAsState()
 
@@ -133,6 +134,9 @@ fun RegistroScreen(
                 Text("Declaro ser mayor de 18 años")
             }
             TextoError(estado.errores.mayorDeEdad)
+
+            // Error que devuelve el microservicio (ej: correo ya registrado o servidor apagado)
+            TextoError(estado.errorGeneral)
 
             Button(
                 onClick = { viewModel.registrar(onRegistroExitoso) },

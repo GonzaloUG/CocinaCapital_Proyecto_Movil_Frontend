@@ -1,34 +1,28 @@
 package com.duoc.cocinacapital.repository
 
-import android.location.Location
-import com.duoc.cocinacapital.model.Coordenadas
+import com.duoc.cocinacapital.data.remote.LocalApi
+import com.duoc.cocinacapital.data.remote.dto.LocalRequest
 import com.duoc.cocinacapital.model.Local
-import com.duoc.cocinacapital.model.LocalItem
 
-// Simula el origen de datos de los locales asociados
-object LocalRepository {
+// CRUD de locales contra locales-service (antes la lista estaba escrita en la app)
+interface LocalRepository {
+    suspend fun listar(): Resultado<List<Local>>
+    suspend fun crear(local: Local): Resultado<Local>
+    suspend fun actualizar(local: Local): Resultado<Local>
+    suspend fun eliminar(id: Int): Resultado<Unit>
+}
 
-    private val locales = listOf(
-        Local(1, "Café Turri", "Valparaíso", "Chilena", "Postre gratis", -33.0429, -71.6276),
-        Local(2, "La Picá del Puerto", "Valparaíso", "Mariscos", "15% de descuento", -33.0380, -71.6290),
-        Local(3, "Sushi Marga Marga", "Viña del Mar", "Japonesa", "Bebida gratis", -33.0245, -71.5518),
-        Local(4, "Empanadas Concón", "Concón", "Chilena", "2x1 en empanadas", -32.9230, -71.5170),
-        Local(5, "Pizzería El Sol", "Quilpué", "Italiana", "10% de descuento", -33.0475, -71.4425),
-        Local(6, "Sabor Andino", "Villa Alemana", "Peruana", "Entrada gratis", -33.0425, -71.3730)
-    )
+class LocalRepositoryImpl(private val api: LocalApi) : LocalRepository {
 
-    fun obtenerLocales(ubicacion: Coordenadas?): List<LocalItem> {
-        if (ubicacion == null) return locales.map { LocalItem(it) }
-        return locales
-            .map { LocalItem(it, distanciaKm(ubicacion, it)) }
-            .sortedBy { it.distanciaKm }
-    }
+    override suspend fun listar(): Resultado<List<Local>> =
+        llamarApi { api.listar() }.map { lista -> lista.map { it.toModel() } }
 
-    fun buscarPorId(id: Int): Local? = locales.find { it.id == id }
+    override suspend fun crear(local: Local): Resultado<Local> =
+        llamarApi { api.crear(LocalRequest.desde(local)) }.map { it.toModel() }
 
-    private fun distanciaKm(desde: Coordenadas, local: Local): Float {
-        val resultado = FloatArray(1)
-        Location.distanceBetween(desde.latitud, desde.longitud, local.latitud, local.longitud, resultado)
-        return resultado[0] / 1000f
-    }
+    override suspend fun actualizar(local: Local): Resultado<Local> =
+        llamarApi { api.actualizar(local.id, LocalRequest.desde(local)) }.map { it.toModel() }
+
+    override suspend fun eliminar(id: Int): Resultado<Unit> =
+        llamarApiSinCuerpo { api.eliminar(id) }
 }

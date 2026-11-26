@@ -1,23 +1,23 @@
 package com.duoc.cocinacapital.viewmodel
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.duoc.cocinacapital.data.UsuarioDataStore
+import com.duoc.cocinacapital.data.SesionStore
 import com.duoc.cocinacapital.model.LoginErrores
 import com.duoc.cocinacapital.model.LoginUiState
-import com.duoc.cocinacapital.util.Seguridad
+import com.duoc.cocinacapital.repository.UsuarioRepository
 import com.duoc.cocinacapital.util.Validador
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class LoginViewModel(application: Application) : AndroidViewModel(application) {
-    private val dataStore = UsuarioDataStore(application)
+// Inicio de sesión contra usuarios-service. Si es correcto, guarda el id en DataStore.
+class LoginViewModel(
+    private val usuarios: UsuarioRepository,
+    private val sesion: SesionStore
+) : ViewModel() {
 
     private val _estado = MutableStateFlow(LoginUiState())
     val estado: StateFlow<LoginUiState> = _estado.asStateFlow()
@@ -43,26 +43,17 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     fun iniciarSesion(onExito: () -> Unit) {
         if (!validarFormulario()) return
         viewModelScope.launch {
-            _estado.update { it.copy(cargando = true) }
-            delay(800)
+            _estado.update { it.copy(cargando = true, errorGeneral = null) }
             val e = _estado.value
-            val usuario = dataStore.obtenerUsuario().first()
-            val credencialesOk = usuario != null &&
-                    usuario.correo == e.correo.trim().lowercase() &&
-                    usuario.claveHash == Seguridad.hashClave(e.clave)
-
-            if (credencialesOk) {
-                dataStore.guardarSesion(true)
-                _estado.update { LoginUiState() }
-                onExito()
-            } else {
-                _estado.update {
-                    it.copy(
-                        cargando = false,
-                        errorGeneral = "Correo o contraseña incorrectos"
-                    )
+            usuarios.login(e.correo.trim().lowercase(), e.clave)
+                .onSuccess { usuario ->
+                    sesion.guardar(usuario.id)
+                    _estado.value = LoginUiState()
+                    onExito()
                 }
-            }
+                .onFailure { error ->
+                    _estado.update { it.copy(cargando = false, errorGeneral = error.message) }
+                }
         }
     }
 }

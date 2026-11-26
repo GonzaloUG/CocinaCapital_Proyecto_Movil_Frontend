@@ -15,6 +15,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -34,7 +41,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.duoc.cocinacapital.R
-import com.duoc.cocinacapital.repository.LocalRepository
 import com.duoc.cocinacapital.ui.components.AvisoAnimado
 import com.duoc.cocinacapital.viewmodel.AppViewModel
 
@@ -43,9 +49,13 @@ import com.duoc.cocinacapital.viewmodel.AppViewModel
 fun DetalleLocalScreen(
     localId: Int,
     viewModel: AppViewModel,
-    onVolver: () -> Unit
+    onVolver: () -> Unit,
+    onEditar: (Int) -> Unit
 ) {
-    val local = LocalRepository.buscarPorId(localId)
+    // El local se busca en la lista que llegó desde locales-service
+    val estadoLocales by viewModel.localesEstado.collectAsState()
+    val local = estadoLocales.locales.find { it.id == localId }
+    var confirmarEliminar by remember { mutableStateOf(false) }
     val saldo by viewModel.saldo.collectAsState()
     val aviso by viewModel.aviso.collectAsState()
 
@@ -70,6 +80,16 @@ fun DetalleLocalScreen(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Volver"
                         )
+                    }
+                },
+                actions = {
+                    if (local != null) {
+                        IconButton(onClick = { onEditar(local.id) }) {
+                            Icon(Icons.Default.Edit, contentDescription = "Editar local")
+                        }
+                        IconButton(onClick = { confirmarEliminar = true }) {
+                            Icon(Icons.Default.Delete, contentDescription = "Eliminar local")
+                        }
                     }
                 }
             )
@@ -153,5 +173,23 @@ fun DetalleLocalScreen(
 
             AvisoAnimado(aviso)
         }
+    }
+
+    // Confirmación antes de borrar (DELETE /api/locales/{id})
+    if (confirmarEliminar && local != null) {
+        AlertDialog(
+            onDismissRequest = { confirmarEliminar = false },
+            title = { Text("Eliminar local") },
+            text = { Text("¿Seguro que quieres eliminar \"${local.nombre}\"?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmarEliminar = false
+                    viewModel.eliminarLocal(local.id, onVolver)
+                }) { Text("Eliminar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmarEliminar = false }) { Text("Cancelar") }
+            }
+        )
     }
 }

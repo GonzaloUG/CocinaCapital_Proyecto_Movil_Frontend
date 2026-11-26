@@ -40,6 +40,28 @@ object Validador {
     fun validarMayorDeEdad(valor: Boolean): String? =
         if (!valor) "Debes ser mayor de 18 años" else null
 
+    // ---------- Formulario de locales ----------
+    fun validarTexto(valor: String, minimo: Int = 3, maximo: Int = 80): String? = when {
+        valor.isBlank() -> "Campo obligatorio"
+        valor.trim().length < minimo -> "Debe tener al menos $minimo caracteres"
+        valor.trim().length > maximo -> "No puede superar $maximo caracteres"
+        else -> null
+    }
+
+    fun validarLatitud(valor: String): String? = validarCoordenada(valor, 90.0)
+
+    fun validarLongitud(valor: String): String? = validarCoordenada(valor, 180.0)
+
+    private fun validarCoordenada(valor: String, limite: Double): String? {
+        val numero = valor.trim().replace(',', '.').toDoubleOrNull()
+        return when {
+            valor.isBlank() -> "Campo obligatorio"
+            numero == null -> "Ingresa un número (ej: -33.0429)"
+            numero < -limite || numero > limite -> "Debe estar entre -$limite y $limite"
+            else -> null
+        }
+    }
+
     fun validarCantidad(valor: String): String? {
         val numero = valor.toIntOrNull()
         return when {

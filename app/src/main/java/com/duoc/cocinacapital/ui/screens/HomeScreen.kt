@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ShoppingCart
@@ -29,6 +30,7 @@ private data class Pestana(val titulo: String, val icono: ImageVector)
 private val pestanas = listOf(
     Pestana("Locales", Icons.Default.Home),
     Pestana("Tickets", Icons.Default.ShoppingCart),
+    Pestana("Recetas", Icons.Default.Favorite),
     Pestana("Perfil", Icons.Default.Person)
 )
 
@@ -37,6 +39,7 @@ private val pestanas = listOf(
 fun HomeScreen(
     viewModel: AppViewModel,
     onLocalClick: (Int) -> Unit,
+    onNuevoLocal: () -> Unit,
     onCerrarSesion: () -> Unit
 ) {
     // rememberSaveable: la pestaña se mantiene al rotar la pantalla
@@ -74,8 +77,9 @@ fun HomeScreen(
         ) { pestana ->
             Box(Modifier.fillMaxSize()) {
                 when (pestana) {
-                    0 -> LocalesTab(viewModel, onLocalClick)
+                    0 -> LocalesTab(viewModel, onLocalClick, onNuevoLocal)
                     1 -> TicketsTab(viewModel)
+                    2 -> RecetasTab()
                     else -> PerfilTab(viewModel, onCerrarSesion)
                 }
             }

@@ -1,9 +1,9 @@
 package com.duoc.cocinacapital.model
 
-// Usuario guardado en el almacenamiento local (la clave se guarda como hash)
+// Usuario que devuelve usuarios-service (la clave nunca viaja de vuelta a la app)
 data class Usuario(
+    val id: Long,
     val nombre: String,
     val correo: String,
-    val claveHash: String,
     val comuna: String
 )

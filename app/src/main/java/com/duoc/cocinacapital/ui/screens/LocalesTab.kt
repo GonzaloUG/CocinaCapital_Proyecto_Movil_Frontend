@@ -14,12 +14,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,10 +43,15 @@ import com.duoc.cocinacapital.util.UbicacionHelper
 import com.duoc.cocinacapital.viewmodel.AppViewModel
 
 @Composable
-fun LocalesTab(viewModel: AppViewModel, onLocalClick: (Int) -> Unit) {
+fun LocalesTab(
+    viewModel: AppViewModel,
+    onLocalClick: (Int) -> Unit,
+    onNuevoLocal: () -> Unit
+) {
     val context = LocalContext.current
     val locales by viewModel.locales.collectAsState()
     val ubicacion by viewModel.ubicacion.collectAsState()
+    val estado by viewModel.localesEstado.collectAsState()
     var buscando by remember { mutableStateOf(false) }
     var errorUbicacion by remember { mutableStateOf<String?>(null) }
 
@@ -117,6 +125,50 @@ fun LocalesTab(viewModel: AppViewModel, onLocalClick: (Int) -> Unit) {
                 modifier = Modifier.padding(top = 4.dp)
             )
             TextoError(errorUbicacion)
+
+            // CRUD de locales en locales-service
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp)
+            ) {
+                Button(onClick = onNuevoLocal, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.Add, contentDescription = null)
+                    Spacer(Modifier.width(4.dp))
+                    Text("Agregar local")
+                }
+                OutlinedButton(
+                    onClick = viewModel::cargarLocales,
+                    enabled = !estado.cargando,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = null)
+                    Spacer(Modifier.width(4.dp))
+                    Text("Actualizar")
+                }
+            }
+        }
+
+        // Estado de la carga desde el microservicio
+        if (estado.cargando) {
+            item {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center
+                ) { CircularProgressIndicator() }
+            }
+        }
+        if (estado.error != null) {
+            item { TextoError(estado.error) }
+        }
+        if (!estado.cargando && estado.error == null && locales.isEmpty()) {
+            item {
+                Text(
+                    "No hay locales registrados. Agrega el primero.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
 
         // animateItem: las tarjetas se reordenan con animación al obtener la ubicación

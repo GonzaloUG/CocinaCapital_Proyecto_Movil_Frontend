@@ -21,6 +21,18 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.TextButton
+import com.duoc.cocinacapital.ui.components.AvisoAnimado
+import com.duoc.cocinacapital.ui.components.CampoFormulario
+import com.duoc.cocinacapital.util.Validador
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -55,6 +67,9 @@ fun PerfilTab(viewModel: AppViewModel, onCerrarSesion: () -> Unit) {
     val foto by viewModel.foto.collectAsState()
     val cupones by viewModel.cupones.collectAsState()
     var errorCamara by remember { mutableStateOf<String?>(null) }
+    val aviso by viewModel.aviso.collectAsState()
+    var editando by remember { mutableStateOf(false) }
+    var confirmarEliminar by remember { mutableStateOf(false) }
 
     // Reloj que se actualiza cada segundo (tiempo restante y ocultar cupones vencidos)
     var ahora by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -158,6 +173,25 @@ fun PerfilTab(viewModel: AppViewModel, onCerrarSesion: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
+        // ---------- CRUD del perfil en usuarios-service ----------
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { editando = true }) {
+                Icon(Icons.Default.Edit, contentDescription = null)
+                Spacer(Modifier.width(4.dp))
+                Text("Editar perfil")
+            }
+            OutlinedButton(onClick = { confirmarEliminar = true }) {
+                Icon(
+                    Icons.Default.Delete,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error
+                )
+                Spacer(Modifier.width(4.dp))
+                Text("Eliminar cuenta", color = MaterialTheme.colorScheme.error)
+            }
+        }
+        AvisoAnimado(aviso)
+
         // ---------- Mis cupones por canjear ----------
         Text(
             "Mis cupones por canjear",
@@ -191,4 +225,84 @@ fun PerfilTab(viewModel: AppViewModel, onCerrarSesion: () -> Unit) {
             Text("Cerrar sesión")
         }
     }
+
+    if (editando) {
+        EditarPerfilDialog(
+            nombreInicial = usuario?.nombre.orEmpty(),
+            comunaInicial = usuario?.comuna.orEmpty(),
+            onGuardar = { nombre, comuna ->
+                viewModel.actualizarPerfil(nombre, comuna) { editando = false }
+            },
+            onCerrar = { editando = false }
+        )
+    }
+
+    // DELETE /api/usuarios/{id}: borra la cuenta y sus tickets, y vuelve al login
+    if (confirmarEliminar) {
+        AlertDialog(
+            onDismissRequest = { confirmarEliminar = false },
+            title = { Text("Eliminar cuenta") },
+            text = { Text("Se borrarán tu cuenta, tus tickets y tus cupones. Esta acción no se puede deshacer.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmarEliminar = false
+                    viewModel.eliminarCuenta(onCerrarSesion)
+                }) { Text("Eliminar", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmarEliminar = false }) { Text("Cancelar") }
+            }
+        )
+    }
+}
+
+// Diálogo con el formulario de edición (PUT /api/usuarios/{id})
+@Composable
+private fun EditarPerfilDialog(
+    nombreInicial: String,
+    comunaInicial: String,
+    onGuardar: (String, String) -> String?,
+    onCerrar: () -> Unit
+) {
+    var nombre by remember { mutableStateOf(nombreInicial) }
+    var comuna by remember { mutableStateOf(comunaInicial) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onCerrar,
+        title = { Text("Editar perfil") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                CampoFormulario(
+                    valor = nombre,
+                    onValorChange = { nombre = it; error = null },
+                    etiqueta = "Nombre",
+                    icono = Icons.Default.Person,
+                    error = null
+                )
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Validador.COMUNAS.forEach { c ->
+                        FilterChip(
+                            selected = comuna == c,
+                            onClick = { comuna = c; error = null },
+                            label = { Text(c) },
+                            leadingIcon = if (comuna == c) {
+                                { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                            } else null
+                        )
+                    }
+                }
+                TextoError(error)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { error = onGuardar(nombre, comuna) }) { Text("Guardar") }
+        },
+        dismissButton = {
+            TextButton(onClick = onCerrar) { Text("Cancelar") }
+        }
+    )
 }

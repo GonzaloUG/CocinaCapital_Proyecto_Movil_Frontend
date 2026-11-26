@@ -12,7 +12,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -37,6 +46,8 @@ fun TicketsTab(viewModel: AppViewModel) {
     val saldo by viewModel.saldo.collectAsState()
     val compra by viewModel.compra.collectAsState()
     val aviso by viewModel.aviso.collectAsState()
+    val compras by viewModel.compras.collectAsState()
+    var codigoComercio by rememberSaveable { mutableStateOf("") }
 
     // Animaciones: el número cuenta hasta el nuevo saldo y la tarjeta cambia de color
     val saldoAnimado by animateIntAsState(
@@ -121,5 +132,58 @@ fun TicketsTab(viewModel: AppViewModel) {
         }
 
         AvisoAnimado(aviso)
+
+        // ---------- Validar cupón (vista del comercio) ----------
+        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        Text("Validar cupón (comercio)", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "El local escribe el código del cliente para marcarlo como usado.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        CampoFormulario(
+            valor = codigoComercio,
+            onValorChange = { codigoComercio = it.uppercase().take(6) },
+            etiqueta = "Código del cupón",
+            icono = Icons.Default.CheckCircle,
+            error = null
+        )
+        OutlinedButton(
+            onClick = {
+                viewModel.canjearCupon(codigoComercio)
+                codigoComercio = ""
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Validar cupón")
+        }
+
+        // ---------- Historial de compras (GET /api/tickets/compras/usuario/{id}) ----------
+        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        Text("Historial de compras", style = MaterialTheme.typography.titleMedium)
+        if (compras.isEmpty()) {
+            Text(
+                "Aún no has comprado tickets.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            val formato = remember { SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("es", "CL")) }
+            compras.forEach { c ->
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text(
+                            "${c.cantidad} ticket(s) · $${"%,d".format(c.total).replace(',', '.')}",
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            formato.format(Date(c.fecha)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
     }
 }

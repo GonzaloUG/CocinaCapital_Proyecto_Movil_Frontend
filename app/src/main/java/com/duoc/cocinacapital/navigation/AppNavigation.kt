@@ -24,17 +24,19 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.duoc.cocinacapital.ui.screens.DetalleLocalScreen
 import com.duoc.cocinacapital.ui.screens.HomeScreen
+import com.duoc.cocinacapital.ui.screens.LocalFormScreen
 import com.duoc.cocinacapital.ui.screens.LoginScreen
 import com.duoc.cocinacapital.ui.screens.RegistroScreen
 import com.duoc.cocinacapital.viewmodel.AppViewModel
+import com.duoc.cocinacapital.viewmodel.AppViewModelProvider
 
 @Composable
 fun AppNavigation() {
     // ViewModel compartido: se crea una sola vez para todas las pantallas
-    val appViewModel: AppViewModel = viewModel()
+    val appViewModel: AppViewModel = viewModel(factory = AppViewModelProvider.Factory)
     val sesionActiva by appViewModel.sesionActiva.collectAsState()
 
-    // Carga inicial desde DataStore
+    // Carga inicial: revisa si hay una sesión guardada en DataStore
     if (sesionActiva == null) {
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -103,6 +105,9 @@ fun AppNavigation() {
                         Screen.DetalleLocal.crearRuta(id)
                     )
                 },
+                onNuevoLocal = {
+                    navController.navigate(Screen.LocalForm.crearRuta())
+                },
                 onCerrarSesion = {
                     navController.navigate(Screen.Login.route) {
                         popUpTo(Screen.Home.route) {
@@ -124,6 +129,31 @@ fun AppNavigation() {
             DetalleLocalScreen(
                 localId = entrada.arguments?.getInt("localId") ?: 0,
                 viewModel = appViewModel,
+                onVolver = {
+                    navController.popBackStack()
+                },
+                onEditar = { id ->
+                    navController.navigate(Screen.LocalForm.crearRuta(id))
+                }
+            )
+        }
+
+        // Crear (localId = 0) o editar un local en locales-service
+        composable(
+            route = Screen.LocalForm.route,
+            arguments = listOf(
+                navArgument("localId") {
+                    type = NavType.IntType
+                }
+            )
+        ) { entrada ->
+            val localId = entrada.arguments?.getInt("localId") ?: 0
+            LocalFormScreen(
+                local = if (localId == 0) null else appViewModel.buscarLocal(localId),
+                onGuardado = {
+                    appViewModel.cargarLocales()
+                    navController.popBackStack()
+                },
                 onVolver = {
                     navController.popBackStack()
                 }
